@@ -508,6 +508,11 @@ Configuration on roadwarrior _carol_:
         }
 
 
+### FortiGate IKEv2 with browser SAML ###
+
+For compatible FortiGate dial-up profiles, see the
+[isolated Linux client example](scripts/fortigate-saml.md).
+
 ## Generating Certificates and CRLs ##
 
 This section is not a full-blown tutorial on how to use the strongSwan **pki**

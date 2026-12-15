@@ -1,4 +1,4 @@
-EXTRA_DIST = git-version
+EXTRA_DIST = git-version fortigate-saml.py fortigate-saml.conf fortigate-saml.md
 
 AM_CPPFLAGS = \
 	-I$(top_srcdir)/src/libstrongswan \

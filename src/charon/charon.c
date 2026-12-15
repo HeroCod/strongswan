@@ -183,7 +183,7 @@ static void segv_handler(int signal)
 /**
  * Check/create PID file, return TRUE if already running
  */
-static bool check_pidfile()
+static bool check_pidfile(const char *path)
 {
 	struct stat stb;
 	int fd, flags = 0;
@@ -191,7 +191,7 @@ static bool check_pidfile()
 #ifndef WIN32
 	flags |= O_NOFOLLOW;
 #endif
-	fd = open(PID_FILE, O_RDONLY | flags);
+	fd = open(path, O_RDONLY | flags);
 	if (fd != -1)
 	{
 		if (fstat(fd, &stb) == 0 && S_ISREG(stb.st_mode))
@@ -217,7 +217,7 @@ static bool check_pidfile()
 			}
 			if (pid && pid != getpid() && kill(pid, 0) == 0)
 			{
-				DBG1(DBG_DMN, "charon already running ('"PID_FILE"' exists)");
+				DBG1(DBG_DMN, "charon already running ('%s' exists)", path);
 				return TRUE;
 			}
 		}
@@ -229,21 +229,21 @@ static bool check_pidfile()
 
 	if (fd != -1 || errno != ENOENT)
 	{
-		DBG1(DBG_DMN, "removing pidfile '"PID_FILE"', process not running");
-		unlink(PID_FILE);
+		DBG1(DBG_DMN, "removing pidfile '%s', process not running", path);
+		unlink(path);
 	}
 
 	/* create new pidfile securely without following symlinks */
-	fd = open(PID_FILE, O_CREAT | O_EXCL | O_WRONLY, 0644);
+	fd = open(path, O_CREAT | O_EXCL | O_WRONLY, 0644);
 	if (fd == -1)
 	{
-		DBG1(DBG_DMN, "unable to create pidfile '"PID_FILE"'");
+		DBG1(DBG_DMN, "unable to create pidfile '%s'", path);
 		return TRUE;
 	}
 	if (fcntl(fd, F_SETFD, FD_CLOEXEC) == -1)
 	{
-		DBG1(DBG_LIB, "setting FD_CLOEXEC for '"PID_FILE"' failed: %s",
-			 strerror(errno));
+		DBG1(DBG_LIB, "setting FD_CLOEXEC for '%s' failed: %s",
+			 path, strerror(errno));
 	}
 	/* Only change owner of the pidfile if we have CAP_CHOWN. Otherwise,
 	 * attempt to change group of pidfile to group under which charon
@@ -266,10 +266,10 @@ static bool check_pidfile()
 	pidfile = fdopen(fd, "w");
 	if (!pidfile)
 	{
-		DBG1(DBG_DMN, "unable to open pidfile '"PID_FILE"': %s",
-			 strerror(errno));
+		DBG1(DBG_DMN, "unable to open pidfile '%s': %s",
+			 path, strerror(errno));
 		close(fd);
-		unlink(PID_FILE);
+		unlink(path);
 		return TRUE;
 	}
 	fprintf(pidfile, "%d\n", getpid());
@@ -280,7 +280,7 @@ static bool check_pidfile()
 /**
  * Delete/truncate the PID file
  */
-static void unlink_pidfile()
+static void unlink_pidfile(const char *path)
 {
 	/* because unlinking the PID file may fail, we truncate it to ensure the
 	 * daemon can be properly restarted.  one probable cause for this is the
@@ -290,7 +290,7 @@ static void unlink_pidfile()
 	{
 		ignore_result(ftruncate(fileno(pidfile), 0));
 		fclose(pidfile);
-		unlink(PID_FILE);
+		unlink(path);
 	}
 }
 
@@ -307,6 +307,7 @@ static void usage(const char *msg)
 					"         [--help]\n"
 					"         [--version]\n"
 					"         [--use-syslog]\n"
+					"         [--pid-file <path>]\n"
 					"         [--debug-<type> <level>]\n"
 					"           <type>:  log context type (dmn|mgr|ike|chd|job|cfg|knl|net|asn|enc|tnc|imc|imv|pts|tls|esp|lib)\n"
 					"           <level>: log verbosity (-1 = silent, 0 = audit, 1 = control,\n"
@@ -325,6 +326,7 @@ int main(int argc, char *argv[])
 	struct utsname utsname;
 	level_t levels[DBG_MAX];
 	bool use_syslog = FALSE;
+	const char *pidfile_path = PID_FILE;
 
 	/* logging for library during initialization, as we have no bus yet */
 	dbg = dbg_stderr;
@@ -363,6 +365,7 @@ int main(int argc, char *argv[])
 			{ "help", no_argument, NULL, 'h' },
 			{ "version", no_argument, NULL, 'v' },
 			{ "use-syslog", no_argument, NULL, 'l' },
+			{ "pid-file", required_argument, NULL, 'p' },
 			/* TODO: handle "debug-all" */
 			{ "debug-dmn", required_argument, &group, DBG_DMN },
 			{ "debug-mgr", required_argument, &group, DBG_MGR },
@@ -399,6 +402,15 @@ int main(int argc, char *argv[])
 				goto deinit;
 			case 'l':
 				use_syslog = TRUE;
+				continue;
+			case 'p':
+				if (!*optarg)
+				{
+					usage("The PID file path must not be empty");
+					status = 1;
+					goto deinit;
+				}
+				pidfile_path = optarg;
 				continue;
 			case 0:
 				/* option is in group */
@@ -444,7 +456,7 @@ int main(int argc, char *argv[])
 	}
 	lib->plugins->status(lib->plugins, LEVEL_CTRL);
 
-	if (check_pidfile())
+	if (check_pidfile(pidfile_path))
 	{
 		goto deinit;
 	}
@@ -486,7 +498,7 @@ int main(int argc, char *argv[])
 
 deinit:
 	libcharon_deinit();
-	unlink_pidfile();
+	unlink_pidfile(pidfile_path);
 	library_deinit();
 	return status;
 }
