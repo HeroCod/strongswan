@@ -240,6 +240,14 @@ struct ike_cfg_t {
 	childless_t (*childless)(ike_cfg_t *this);
 
 	/**
+	 * Get the optional Fortinet Network ID to send as IKEv2 initiator.
+	 *
+	 * @param id			receives the configured ID, if present
+	 * @return				TRUE if an ID is configured
+	 */
+	bool (*get_fortinet_network_id)(ike_cfg_t *this, uint8_t *id);
+
+	/**
 	 * Get the first algorithm of a certain transform type that's contained in
 	 * any of the configured proposals.
 	 *
@@ -306,6 +314,10 @@ struct ike_cfg_create_t {
 	childless_t childless;
 	/** DSCP value to send IKE packets with */
 	uint8_t dscp;
+	/** Include the Fortinet Network ID in IKE_SA_INIT requests */
+	bool send_fortinet_network_id;
+	/** Fortinet Network ID (zero is valid if enabled) */
+	uint8_t fortinet_network_id;
 };
 
 /**

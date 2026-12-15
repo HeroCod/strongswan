@@ -823,6 +823,7 @@ METHOD(task_t, build_i, status_t,
 	private_ike_init_t *this, message_t *message)
 {
 	ike_cfg_t *ike_cfg;
+	uint8_t network_id;
 
 	ike_cfg = this->ike_sa->get_ike_cfg(this->ike_sa);
 
@@ -904,6 +905,14 @@ METHOD(task_t, build_i, status_t,
 	if (!build_payloads(this, message))
 	{
 		return FAILED;
+	}
+
+	/* A FortiGate selects the dial-up profile from the initial request. */
+	if (message->get_exchange_type(message) == IKE_SA_INIT &&
+		ike_cfg->get_fortinet_network_id(ike_cfg, &network_id))
+	{
+		message->add_notify(message, FALSE, FORTINET_NETWORK_ID,
+							chunk_from_thing(network_id));
 	}
 
 #ifdef ME

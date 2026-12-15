@@ -173,6 +173,13 @@ connections.<conn>.fragmentation = yes
 	Note that fragmented IKE messages sent by a peer are always accepted
 	irrespective of the value of this option (even when set to _no_).
 
+connections.<conn>.fortinet_network_id =
+	Optional Fortinet Network ID (0 to 255).
+
+	Send the configured ID in the initial IKEv2 request to let a FortiGate
+	select the corresponding dial-up tunnel. When unset, no notification is
+	sent. Set **version** to _2_ when using this option.
+
 connections.<conn>.childless = allow
 	Use childless IKE_SA initiation (_allow_, _prefer_, _force_ or _never_).
 

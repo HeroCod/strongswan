@@ -275,6 +275,8 @@ typedef struct {
 	uint32_t keyingtries;
 	uint32_t local_port;
 	uint32_t remote_port;
+	bool send_fortinet_network_id;
+	uint8_t fortinet_network_id;
 	char *local_addrs;
 	char *remote_addrs;
 	linked_list_t *local;
@@ -1714,6 +1716,20 @@ CALLBACK(peer_li, bool,
 							&peer->request->reply);
 }
 
+/**
+ * Parse the optional, one-byte Fortinet network ID.
+ */
+CALLBACK(parse_fortinet_network_id, bool,
+	peer_data_t *peer, chunk_t value)
+{
+	if (!vici_parse_uint8(&peer->fortinet_network_id, value))
+	{
+		return FALSE;
+	}
+	peer->send_fortinet_network_id = TRUE;
+	return TRUE;
+}
+
 CALLBACK(peer_kv, bool,
 	peer_data_t *peer, vici_message_t *message, char *name, chunk_t value)
 {
@@ -1735,6 +1751,7 @@ CALLBACK(peer_kv, bool,
 		VICI_RULE_CUSTOM("unique", &peer->unique, parse_unique),
 		VICI_RULE_UINT32("local_port", &peer->local_port),
 		VICI_RULE_UINT32("remote_port", &peer->remote_port),
+		VICI_RULE_CUSTOM("fortinet_network_id", peer, parse_fortinet_network_id),
 		VICI_RULE_TIME("reauth_time", &peer->reauth_time),
 		VICI_RULE_TIME("rekey_time", &peer->rekey_time),
 		VICI_RULE_TIME("over_time", &peer->over_time),
@@ -2555,6 +2572,13 @@ CALLBACK(config_sn, bool,
 		return FALSE;
 	}
 
+	if (peer.send_fortinet_network_id && peer.version != IKEV2)
+	{
+		request->reply = vici_create_reply("fortinet_network_id requires IKEv2");
+		free_peer_data(&peer);
+		return FALSE;
+	}
+
 	if (peer.local->get_count(peer.local) == 0)
 	{
 		INIT(auth,
@@ -2680,6 +2704,8 @@ CALLBACK(config_sn, bool,
 		.force_encap = peer.encap,
 		.fragmentation = peer.fragmentation,
 		.childless = peer.childless,
+		.send_fortinet_network_id = peer.send_fortinet_network_id,
+		.fortinet_network_id = peer.fortinet_network_id,
 		.dscp = peer.dscp,
 	};
 	ike_cfg = ike_cfg_create(&ike);

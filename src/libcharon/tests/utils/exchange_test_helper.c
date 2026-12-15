@@ -107,6 +107,11 @@ static ike_cfg_t *create_ike_cfg(bool initiator, exchange_test_sa_conf_t *conf)
 	{
 		ike.childless = initiator ? conf->initiator.childless
 								  : conf->responder.childless;
+		ike.send_fortinet_network_id = initiator ?
+			conf->initiator.send_fortinet_network_id :
+			conf->responder.send_fortinet_network_id;
+		ike.fortinet_network_id = initiator ? conf->initiator.fortinet_network_id :
+											conf->responder.fortinet_network_id;
 		proposals = initiator ? conf->initiator.ike : conf->responder.ike;
 	}
 

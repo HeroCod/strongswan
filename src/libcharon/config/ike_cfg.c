@@ -122,6 +122,16 @@ struct private_ike_cfg_t {
 	uint8_t dscp;
 
 	/**
+	 * Whether the initiator sends a Fortinet Network ID
+	 */
+	bool send_fortinet_network_id;
+
+	/**
+	 * Fortinet Network ID to send if enabled
+	 */
+	uint8_t fortinet_network_id;
+
+	/**
 	 * List of proposals to use
 	 */
 	linked_list_t *proposals;
@@ -161,6 +171,17 @@ METHOD(ike_cfg_t, childless, childless_t,
 	private_ike_cfg_t *this)
 {
 	return this->childless;
+}
+
+METHOD(ike_cfg_t, get_fortinet_network_id, bool,
+	private_ike_cfg_t *this, uint8_t *id)
+{
+	if (!this->send_fortinet_network_id)
+	{
+		return FALSE;
+	}
+	*id = this->fortinet_network_id;
+	return TRUE;
 }
 
 /**
@@ -411,6 +432,9 @@ METHOD(ike_cfg_t, equals, bool,
 		this->force_encap == other->force_encap &&
 		this->fragmentation == other->fragmentation &&
 		this->childless == other->childless &&
+		this->send_fortinet_network_id == other->send_fortinet_network_id &&
+		(!this->send_fortinet_network_id ||
+		 this->fortinet_network_id == other->fortinet_network_id) &&
 		streq(this->me, other->me) &&
 		streq(this->other, other->other) &&
 		this->my_port == other->my_port &&
@@ -611,6 +635,7 @@ ike_cfg_t *ike_cfg_create(ike_cfg_create_t *data)
 			.force_encap = _force_encap_,
 			.fragmentation = _fragmentation,
 			.childless = _childless,
+			.get_fortinet_network_id = _get_fortinet_network_id,
 			.resolve_me = _resolve_me,
 			.resolve_other = _resolve_other,
 			.match_me = _match_me,
@@ -636,6 +661,8 @@ ike_cfg_t *ike_cfg_create(ike_cfg_create_t *data)
 		.force_encap = data->force_encap,
 		.fragmentation = data->fragmentation,
 		.childless = data->childless,
+		.send_fortinet_network_id = data->send_fortinet_network_id,
+		.fortinet_network_id = data->fortinet_network_id,
 		.me = strdup(data->local),
 		.my_ranges = linked_list_create(),
 		.my_hosts = linked_list_create(),

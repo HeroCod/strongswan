@@ -114,6 +114,9 @@ struct exchange_test_sa_conf_t {
 		childless_t childless;
 		/** Use EAP authentication */
 		bool eap;
+		/** Optional Fortinet Network ID */
+		bool send_fortinet_network_id;
+		uint8_t fortinet_network_id;
 	} initiator, responder;
 };
 
